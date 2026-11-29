@@ -1,1 +1,457 @@
 
+
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Penalty King</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #07152d;
+  color: white;
+  text-align: center;
+}
+
+header {
+  padding: 20px 10px;
+  background: linear-gradient(135deg, #07152d, #123b85);
+}
+
+h1 {
+  color: #ffd700;
+  font-size: 35px;
+  margin: 5px;
+}
+
+header p {
+  color: #c9ddff;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px;
+}
+
+.stat {
+  background: #10284d;
+  border: 2px solid #3184ff;
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 90px;
+}
+
+.stat strong {
+  display: block;
+  color: #ffd700;
+  font-size: 25px;
+  margin-top: 5px;
+}
+
+.game {
+  width: 95%;
+  max-width: 700px;
+  margin: auto;
+}
+
+canvas {
+  width: 100%;
+  display: block;
+  border: 3px solid #3184ff;
+  border-radius: 15px;
+  background: #15803d;
+}
+
+#message {
+  font-size: 19px;
+  color: #ffd700;
+  min-height: 30px;
+  font-weight: bold;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+
+button {
+  border: none;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  color: white;
+  background: #174b9c;
+}
+
+button.selected {
+  background: #ffd700;
+  color: #07152d;
+}
+
+.shoot {
+  background: #20c947;
+  color: #06250d;
+  min-width: 180px;
+}
+
+.restart {
+  background: #d83b4b;
+}
+
+footer {
+  padding: 20px;
+  color: #8da9d1;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>👑 PENALTY KING</h1>
+  <p>Shoot • Score • Be the King!</p>
+</header>
+
+<div class="stats">
+  <div class="stat">
+    GÒL
+    <strong id="score">0</strong>
+  </div>
+
+  <div class="stat">
+    TIR
+    <strong id="shots">0</strong>
+  </div>
+
+  <div class="stat">
+    NIVÒ
+    <strong id="level">1</strong>
+  </div>
+</div>
+
+<div class="game">
+
+  <canvas id="field" width="700" height="430"></canvas>
+
+  <p id="message">Chwazi direksyon ou epi tire!</p>
+
+  <div class="controls">
+    <button class="direction selected" data-dir="left">
+      ◀ AGOCH
+    </button>
+
+    <button class="direction" data-dir="center">
+      ▲ MITAN
+    </button>
+
+    <button class="direction" data-dir="right">
+      ADWAT ▶
+    </button>
+  </div>
+
+  <div class="controls">
+    <button class="shoot" id="shoot">⚽ TIRE!</button>
+    <button class="restart" id="restart">↻ REKÒMANSE</button>
+  </div>
+
+</div>
+
+<footer>
+  Penalty King © 2026
+</footer>
+
+<script>
+const canvas = document.getElementById("field");
+const ctx = canvas.getContext("2d");
+
+let score = 0;
+let shots = 0;
+let level = 1;
+let direction = "left";
+let busy = false;
+
+const W = 700;
+const H = 430;
+
+function drawBall(x, y, size) {
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(x, y, size, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#111827";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#111827";
+
+  ctx.beginPath();
+  ctx.arc(x, y, size * 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+
+    ctx.beginPath();
+    ctx.arc(
+      x + Math.cos(a) * size * 0.7,
+      y + Math.sin(a) * size * 0.7,
+      size * 0.17,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+}
+
+function drawKeeper(x, y, dive = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(dive);
+
+  // Tèt
+  ctx.fillStyle = "#f1c27d";
+  ctx.beginPath();
+  ctx.arc(0, -25, 20, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cheve
+  ctx.fillStyle = "#422006";
+  ctx.beginPath();
+  ctx.arc(0, -33, 19, Math.PI, 0);
+  ctx.fill();
+
+  // Kò
+  ctx.fillStyle = "#facc15";
+  ctx.fillRect(-25, -5, 50, 65);
+
+  // Bra
+  ctx.strokeStyle = "#f1c27d";
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+
+  ctx.beginPath();
+  ctx.moveTo(-20, 5);
+  ctx.lineTo(-48, 20);
+  ctx.moveTo(20, 5);
+  ctx.lineTo(48, 20);
+  ctx.stroke();
+
+  // Gan
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(-48, 20, 12, 0, Math.PI * 2);
+  ctx.arc(48, 20, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Janm
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 17;
+
+  ctx.beginPath();
+  ctx.moveTo(-12, 55);
+  ctx.lineTo(-25, 85);
+  ctx.moveTo(12, 55);
+  ctx.lineTo(25, 85);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawField() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Tribin
+  ctx.fillStyle = "#102b55";
+  ctx.fillRect(0, 0, W, H);
+
+  // Piblik
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = [
+      "#facc15",
+      "#ffffff",
+      "#60a5fa",
+      "#ef4444"
+    ][Math.floor(Math.random() * 4)];
+
+    ctx.fillRect(
+      Math.random() * W,
+      Math.random() * 100,
+      5,
+      5
+    );
+  }
+
+  // Teren
+  ctx.fillStyle = "#15803d";
+  ctx.fillRect(0, 110, W, H - 110);
+
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = i % 2 === 0
+      ? "#16a34a"
+      : "#15803d";
+
+    ctx.fillRect(i * 100, 110, 100, 320);
+  }
+
+  // Gòl
+  ctx.fillStyle = "#e5e7eb";
+  ctx.fillRect(150, 115, 400, 12);
+  ctx.fillRect(150, 115, 12, 125);
+  ctx.fillRect(538, 115, 12, 125);
+
+  // Filè
+  ctx.strokeStyle = "#ffffff88";
+  ctx.lineWidth = 2;
+
+  for (let x = 165; x < 540; x += 25) {
+    ctx.beginPath();
+    ctx.moveTo(x, 127);
+    ctx.lineTo(x, 235);
+    ctx.stroke();
+  }
+
+  for (let y = 140; y < 235; y += 20) {
+    ctx.beginPath();
+    ctx.moveTo(162, y);
+    ctx.lineTo(538, y);
+    ctx.stroke();
+  }
+
+  // Liy teren
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(90, 240, 520, 170);
+
+  // Gadyen
+  drawKeeper(350, 190);
+
+  // Balon
+  drawBall(350, 365, 22);
+}
+
+function shoot() {
+  if (busy) return;
+
+  busy = true;
+  shots++;
+
+  document.getElementById("shots").textContent = shots;
+
+  const keeperDirection = [
+    "left",
+    "center",
+    "right"
+  ][Math.floor(Math.random() * 3)];
+
+  const targetX = {
+    left: 230,
+    center: 350,
+    right: 470
+  }[direction];
+
+  const saved = direction === keeperDirection;
+
+  document.getElementById("message").textContent =
+    "⚽ TIRE A ALE!";
+
+  let frame = 0;
+
+  function animate() {
+    drawField();
+
+    frame++;
+
+    const progress = Math.min(frame / 25, 1);
+
+    const x = 350 + (targetX - 350) * progress;
+    const y = 365 - 220 * progress;
+
+    drawBall(x, y, 22 - 10 * progress);
+
+    if (frame < 25) {
+      requestAnimationFrame(animate);
+    } else {
+      finishShot(saved, keeperDirection);
+    }
+  }
+
+  animate();
+}
+
+function finishShot(saved, keeperDirection) {
+  if (saved) {
+    document.getElementById("message").textContent =
+      "🧤 GADYEN AN BLOKE L!";
+  } else {
+    score++;
+
+    document.getElementById("message").textContent =
+      "🔥 GÒL! OU SE YON CHANPYON!";
+  }
+
+  score = Math.max(score, 0);
+
+  document.getElementById("score").textContent = score;
+
+  level = Math.floor(shots / 5) + 1;
+
+  document.getElementById("level").textContent = level;
+
+  drawField();
+
+  busy = false;
+}
+
+function restart() {
+  score = 0;
+  shots = 0;
+  level = 1;
+  busy = false;
+
+  document.getElementById("score").textContent = 0;
+  document.getElementById("shots").textContent = 0;
+  document.getElementById("level").textContent = 1;
+
+  document.getElementById("message").textContent =
+    "Chwazi direksyon ou epi tire!";
+
+  drawField();
+}
+
+document.querySelectorAll(".direction").forEach(button => {
+  button.addEventListener("click", () => {
+    direction = button.dataset.dir;
+
+    document.querySelectorAll(".direction")
+      .forEach(b => b.classList.remove("selected"));
+
+    button.classList.add("selected");
+  });
+});
+
+document.getElementById("shoot")
+  .addEventListener("click", shoot);
+
+document.getElementById("restart")
+  .addEventListener("click", restart);
+
+drawField();
+</script>
+
+</body>
+</html>
